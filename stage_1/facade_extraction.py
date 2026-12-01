@@ -1,5 +1,6 @@
 import os
 import time
+from math import pi
 from typing import Any, Dict, List, Optional
 
 import geopandas as gpd
@@ -25,6 +26,8 @@ class FacadeExtractor:
         min_building_distance: float = 1.7,
         max_building_distance: float = 9.0,
         min_facade_length: float = 1.0,
+        max_facade_length: float = 20.0,
+        max_viewing_angle: float = 0.2,
         building_search_radius: float = 10.0,
         building_simplifaction_tolerance: float = 0.1,
     ):
@@ -40,6 +43,8 @@ class FacadeExtractor:
         self.min_building_distance = min_building_distance
         self.max_building_distance = max_building_distance
         self.min_facade_length = min_facade_length
+        self.max_facade_length = max_facade_length
+        self.max_viewing_angle = max_viewing_angle
         self.building_search_radius = building_search_radius
         self.building_simplifaction_tolerance = building_simplifaction_tolerance
         self.state = 0
@@ -99,8 +104,9 @@ class FacadeExtractor:
         print(f"{len(self.buildings_gdf)} buildings found")
 
         print("Gathering panorama metadata in target area...")
+        pano_target_area = self.target_area.buffer(self.building_search_radius)
         self.panos_gdf = api_request.get_panos_in_area(
-            target_area=self.target_area,
+            target_area=pano_target_area,
             mission_year=self.panorama_year,
             image_quality=self.panorama_quality,
         )
@@ -131,6 +137,10 @@ class FacadeExtractor:
 
         admissible_buildings["geometry"] = admissible_buildings.simplify(
             tolerance=self.building_simplifaction_tolerance, preserve_topology=True
+        )
+
+        admissible_buildings["geometry"] = admissible_buildings.segmentize(
+            max_segment_length=self.max_facade_length
         )
 
         return admissible_buildings
@@ -182,10 +192,16 @@ class FacadeExtractor:
                     # Go to next iteration of for loop, check for other buildings in same panorama
                     continue
 
-                # Viewing angle to facade
+                # Viewing angle to facade (90 degrees = 0.5pi means straight view)
                 viewing_angle = array_math.get_viewing_angle(
                     segment, (observer.x, observer.y)
                 )
+
+                # Validation 3. If the viewing angle deviates too much (from 90 degrees) the rectification will fail
+                if ((0.5 + self.max_viewing_angle) * pi < abs(viewing_angle)) or (
+                    abs(viewing_angle) < (0.5 - self.max_viewing_angle) * pi
+                ):
+                    continue
 
                 # Fill dict after all the validation checks
                 new_data["pand_id"] = str(building.bag_id)

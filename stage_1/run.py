@@ -29,8 +29,10 @@ CAMERA_HEIGHT = 2  # Height of the camera mounted on the car
 MIN_DISTANCE = 1.7  # Min distance camera to building
 MAX_DISTANCE = 9
 MIN_BUILDING_AREA = 15
-MAX_BUILDING_AREA = 400
+MAX_BUILDING_AREA = float("inf")
 MIN_FACADE_LENGTH = 1.0
+MAX_FACADE_LENGTH = 20.0
+MAX_VIEWING_ANGLE = 0.2
 
 IMAGES_OUTPUT = "texture_output/"
 OUTPUT_NAME = "output_stage1"
@@ -65,6 +67,8 @@ def main():
         min_building_distance=MIN_DISTANCE,
         max_building_distance=MAX_DISTANCE,
         min_facade_length=MIN_FACADE_LENGTH,
+        max_facade_length=MAX_FACADE_LENGTH,
+        max_viewing_angle=MAX_VIEWING_ANGLE,
         building_search_radius=SEARCH_RADIUS,
     )
 
