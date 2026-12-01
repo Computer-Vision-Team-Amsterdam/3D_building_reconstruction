@@ -121,10 +121,12 @@ def direction_of_observer(segment, observer):
 
 # Which building segments are visible
 def segments_in_visibility_polygon(
-    building_poly: Polygon, visibility_polygon: Polygon, observer: Point
+    building_poly: Polygon,
+    visibility_polygon: Polygon,
+    observer: Point,
 ) -> List[npt.NDArray]:
     """Keep building vertices that are inside or on the visibility polygon"""
-    segments = []
+    visible_segments = []
 
     # Loop over segments
     building_coords = np.array(building_poly.exterior.coords)
@@ -146,6 +148,6 @@ def segments_in_visibility_polygon(
             #     # segment = [segment[1], segment[0]]
             #     pass  # TODO looks like this is not needed, requires further testing
 
-            segments.append(segment)
+            visible_segments.append(segment)
 
-    return segments
+    return visible_segments
