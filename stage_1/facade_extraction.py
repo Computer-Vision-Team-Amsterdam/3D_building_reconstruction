@@ -30,6 +30,7 @@ class FacadeExtractor:
         max_viewing_angle: float = 0.2,
         building_search_radius: float = 10.0,
         building_simplifaction_tolerance: float = 0.1,
+        building_source: str = "bag",
     ):
         self.target_area = target_area
         self.panorama_year = panorama_year
@@ -47,6 +48,7 @@ class FacadeExtractor:
         self.max_viewing_angle = max_viewing_angle
         self.building_search_radius = building_search_radius
         self.building_simplifaction_tolerance = building_simplifaction_tolerance
+        self.building_source = building_source
         self.state = 0
 
         if not os.path.exists(self.texture_output_folder):
@@ -98,10 +100,12 @@ class FacadeExtractor:
 
     def gather_data(self) -> None:
         print("Gathering building metadata in target area...")
-        self.buildings_gdf = api_request.get_buildings_in_area(
-            target_area=self.target_area
+        buildings_gdf = api_request.get_buildings_in_area(
+            target_area=self.target_area, source=self.building_source
         )
-        print(f"{len(self.buildings_gdf)} buildings found")
+        building_count = len(buildings_gdf)
+        self.buildings_gdf = buildings_gdf.explode(ignore_index=True)
+        print(f"{building_count} buildings found ({len(self.buildings_gdf)} parts)")
 
         print("Gathering panorama metadata in target area...")
         pano_target_area = self.target_area.buffer(self.building_search_radius)

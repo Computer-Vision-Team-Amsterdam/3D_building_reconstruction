@@ -46,13 +46,22 @@ def get_request(url: str, load_json: bool = True) -> Any:
                 raise e
 
 
-def get_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame:
+def get_buildings_in_area(
+    target_area: shapely.Geometry, source: str = "bag"
+) -> gpd.GeoDataFrame:
     """
     Query the BAG api for all buildings that intersect with the given target shape. Note: target shape is expected to be in Amersfoort / RD New format.
     """
-    bag_gdf = get_bag_buildings_in_area(target_area=target_area)
+    if source.strip().lower() == "bag":
+        building_gdf = get_bag_buildings_in_area(target_area=target_area)
+    elif source.strip().lower() == "bgt":
+        building_gdf = get_bgt_buildings_in_area(target_area=target_area)
+    else:
+        raise ValueError(
+            f"Incorrect source, expected either `bag`or `bgt`, got `{source}`"
+        )
     bag3d_df = get_3dbag_buildings_in_area(target_area=target_area)
-    return bag_gdf.join(
+    return building_gdf.join(
         other=bag3d_df.set_index("bag_id"),
         on="bag_id",
         how="left",
@@ -74,6 +83,26 @@ def get_bag_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame
     while next_page_url is not None:
         json_data = get_request(url=next_page_url, load_json=True)
         dfs.append(_parse_bag_response(json_data=json_data))
+        next_page_url = _get_next_page_ams(links=json_data["_links"])
+
+    return pd.concat(dfs, ignore_index=True)
+
+
+def get_bgt_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame:
+    date_str = datetime.today().strftime("%Y-%m-%d")  # TODO base this on MISSION_YEAR?
+    target_area_wgs84 = shapely.transform(target_area, rd_to_wgs84, interleaved=False)
+    url = f"https://api.data.amsterdam.nl/v1/bgt/v1/panden?geometrie%5Bintersects%5D={target_area_wgs84.wkt}&geldigOp={date_str}"
+
+    dfs = []
+
+    json_data = get_request(url=url, load_json=True)
+
+    dfs.append(_parse_bgt_response(json_data=json_data))
+    next_page_url = _get_next_page_ams(links=json_data["_links"])
+
+    while next_page_url is not None:
+        json_data = get_request(url=next_page_url, load_json=True)
+        dfs.append(_parse_bgt_response(json_data=json_data))
         next_page_url = _get_next_page_ams(links=json_data["_links"])
 
     return pd.concat(dfs, ignore_index=True)
@@ -148,6 +177,21 @@ def _parse_bag_response(json_data: Dict) -> gpd.GeoDataFrame:
 
     for pand in json_data["_embedded"]["panden"]:
         data["bag_id"].append(pand["identificatie"])
+        data["geometry"].append(shapely.from_geojson(json.dumps(pand["geometrie"])))
+
+    return gpd.GeoDataFrame(data=data, crs=RD_EPSG)
+
+
+def _parse_bgt_response(json_data: Dict) -> gpd.GeoDataFrame:
+    data: Dict[str, List] = {
+        "bgt_id": [],
+        "bag_id": [],
+        "geometry": [],
+    }
+
+    for pand in json_data["_embedded"]["panden"]:
+        data["bgt_id"].append(pand["identificatie"])
+        data["bag_id"].append(pand["isBagPand"])
         data["geometry"].append(shapely.from_geojson(json.dumps(pand["geometrie"])))
 
     return gpd.GeoDataFrame(data=data, crs=RD_EPSG)
