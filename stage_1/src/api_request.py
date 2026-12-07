@@ -35,7 +35,8 @@ def get_request(url: str, load_json: bool = True) -> Any:
                     return json.loads(response.content)
                 else:
                     return response.content
-        except requests.exceptions.ReadTimeout as e:
+        except (requests.exceptions.ReadTimeout, json.JSONDecodeError) as e:
+            print(f"Status code {response.status_code}, reason {response.reason}")
             if attempt < RETRY_ATTEMPTS:
                 attempt += 1
                 print(
