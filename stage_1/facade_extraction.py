@@ -173,7 +173,7 @@ class FacadeExtractor:
                 building.ground_elevation
             )
 
-            for segment in visible_segments:
+            for i, segment in enumerate(visible_segments):
                 new_data: Dict[str, Any] = dict()
 
                 # Calculate the distance between two points
@@ -217,9 +217,8 @@ class FacadeExtractor:
                 new_data["distance"] = vector_distance
                 new_data["viewing_angle"] = viewing_angle
                 new_data["texture_height_irl"] = texture_height_irl
-                # The distance value makes the filename unique
                 new_data["texture_filename"] = (
-                    str(building.bag_id) + "_" + str(round(new_data["distance"], 6))
+                    str(building.bag_id) + "_" + pano_id + "_" + str(i)
                 )
 
                 facade_data.append(new_data)
