@@ -32,6 +32,7 @@ MIN_BUILDING_AREA = 15
 MAX_BUILDING_AREA = float("inf")
 MIN_FACADE_LENGTH = 1.0
 MAX_FACADE_LENGTH = 20.0
+MAX_FACADE_HEIGHT = 25.0
 MAX_VIEWING_ANGLE = 0.2
 
 IMAGES_OUTPUT = "texture_output/"
@@ -68,6 +69,7 @@ def main():
         max_building_distance=MAX_DISTANCE,
         min_facade_length=MIN_FACADE_LENGTH,
         max_facade_length=MAX_FACADE_LENGTH,
+        max_facade_height=MAX_FACADE_HEIGHT,
         max_viewing_angle=MAX_VIEWING_ANGLE,
         building_search_radius=SEARCH_RADIUS,
     )

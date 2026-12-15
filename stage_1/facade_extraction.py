@@ -1,6 +1,6 @@
 import os
 import time
-from math import pi
+from math import isnan, pi
 from typing import Any, Dict, List, Optional
 
 import geopandas as gpd
@@ -27,6 +27,7 @@ class FacadeExtractor:
         max_building_distance: float = 9.0,
         min_facade_length: float = 1.0,
         max_facade_length: float = 20.0,
+        max_facade_height: float = 50,
         max_viewing_angle: float = 0.2,
         building_search_radius: float = 10.0,
         building_simplifaction_tolerance: float = 0.1,
@@ -45,6 +46,7 @@ class FacadeExtractor:
         self.max_building_distance = max_building_distance
         self.min_facade_length = min_facade_length
         self.max_facade_length = max_facade_length
+        self.max_facade_height = max_facade_height
         self.max_viewing_angle = max_viewing_angle
         self.building_search_radius = building_search_radius
         self.building_simplifaction_tolerance = building_simplifaction_tolerance
@@ -172,6 +174,10 @@ class FacadeExtractor:
             texture_height_irl = float(building.building_height) - float(
                 building.ground_elevation
             )
+            if isnan(texture_height_irl) or (
+                texture_height_irl >= self.max_facade_height
+            ):
+                texture_height_irl = self.max_facade_height
 
             for i, segment in enumerate(visible_segments):
                 new_data: Dict[str, Any] = dict()
