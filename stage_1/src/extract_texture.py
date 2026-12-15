@@ -22,7 +22,9 @@ from stage_1.src.array_math import (
 X, Y = 0, 1
 
 
-# Funtion that projects each facade grid point onto the panorama and samples the colours. Facades that are not forward facing, or are viewed at too "tilted" angle, become a grey placeholder, unless `force=True`
+# Function that projects each facade grid point onto the panorama and samples the
+# colours. Facades that are not forward facing, or are viewed at too "tilted"
+# angle, become a grey placeholder, unless `force=True`
 def project_facade(
     facade_plane: Dict[str, Any],
     observer: Tuple[float, float, float],
@@ -46,14 +48,16 @@ def project_facade(
                 ),
                 observer,
             )
-            # 3D tuple of the coordinates of the vector on the panoramic image (equirectangular plane)
+            # 3D tuple of the coordinates of the vector on the panoramic image
+            # (equirectangular plane)
             image_x, image_y = cartesian2cylindrical(
                 (vector_y, vector_x, vector_z),
                 source_width=source_file.width,
                 source_height=source_file.height,
                 r_is_1=False,
             )
-            # Load the source panoramic image, return numpy image array (an array of three color channels)
+            # Load the source panoramic image, return numpy image array (an
+            # array of three color channels)
             source_rgb_array = get_as_rgb_array(source_file)
             # The sampled target image as a scipy rgb array representation
             facade_texture = sample_rgb_array_image_as_array(
@@ -64,7 +68,10 @@ def project_facade(
     return facade_texture
 
 
-# builds a 3D grid of points on the facade: `x`/`y` run along the bottom edge between the two visible points, `z` runs from the image height down to 0. Also computes the viewing angle, and a facade counts as forward facing when that angle is positive
+# builds a 3D grid of points on the facade: `x`/`y` run along the bottom edge
+# between the two visible points, `z` runs from the image height down to 0. Also
+# computes the viewing angle, and a facade counts as forward facing when that
+# angle is positive
 def create_facade_plane(
     facade_height: float,
     texture_height: int,
@@ -105,7 +112,9 @@ def create_facade_plane(
     return facade_plane
 
 
-# The entry point used by `run.py`. takes the two visible facade points, the resolution in pixels per metre, the image height in metres, the camera height, the source panorama and the observer's RD position, and returns a PIL image.
+# The entry point used by `run.py`. takes the two visible facade points, the
+# resolution in pixels per metre, the image height in metres, the camera height,
+# the source panorama and the observer's RD position, and returns a PIL image.
 def export_facade_to_texture(
     facade: Tuple[Tuple[float, float], Tuple[float, float]],
     texture_resolution: int,

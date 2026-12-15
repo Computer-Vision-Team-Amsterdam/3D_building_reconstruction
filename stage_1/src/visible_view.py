@@ -2,11 +2,10 @@
 Computes which building vertices are visible from the panorama location (the
 "observer").
 
-This updated version uses the `shapely`/`numpy` ray-casting version
-of the module, it does not need `scikit-geometry` (`skgeom`). That package has
-no builds for Python >3.10, therefore it cannot be installed in this
-environment. The function names and signatures are unchanged, `run.py` should
-work as before
+This updated version uses the `shapely`/`numpy` ray-casting version of the
+module, it does not need `scikit-geometry` (`skgeom`). That package has no
+builds for Python >3.10, therefore it cannot be installed in this environment.
+The function names and signatures are unchanged, `run.py` should work as before
 """
 
 from typing import List
@@ -18,7 +17,9 @@ from shapely.geometry import Point, Polygon
 TOL = 1e-4  # metres, tolerance for "vertex lies on the visibility boundary"
 
 
-# Build the set of walls and building edges: replaces the `skgeom` arrangement with a plain `(n, 4)` array of segments `(x1, y1, x2, y2)`, including a square bounding box around the observer
+# Build the set of walls and building edges: replaces the `skgeom` arrangement
+# with a plain `(n, 4)` array of segments `(x1, y1, x2, y2)`, including a square
+# bounding box around the observer
 def generate_arrangement(observer: Point, polygons: List[Polygon]) -> npt.NDArray:
     """Collect all wall + building segments (replaces the skgeom arrangement)"""
     set_range = 60
@@ -40,7 +41,9 @@ def generate_arrangement(observer: Point, polygons: List[Polygon]) -> npt.NDArra
     return np.array(segments, dtype=float)
 
 
-# Visibility polygon: casts a ray from the observer towards every segment endpoint, plus a small offset to either side, and keeps the nearest hit for each ray. The hit points form the visibility polygon
+# Visibility polygon: casts a ray from the observer towards every segment
+# endpoint, plus a small offset to either side, and keeps the nearest hit for
+# each ray. The hit points form the visibility polygon
 def get_visibility_polygon(observer: Point, polygons: List[Polygon]) -> Polygon:
     """Visibility polygon from the observer via ray casting against all
     segments"""

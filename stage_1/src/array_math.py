@@ -1,4 +1,6 @@
-# small vector helpers used throughout the pipeline: 2D vectors on the map, and the conversion from a 3D direction vector to a pixel position on equirectangular panorama
+# small vector helpers used throughout the pipeline: 2D vectors on the map, and
+# the conversion from a 3D direction vector to a pixel position on
+# equirectangular panorama
 
 # NumPy 2.x: import from numpy directly (numpy.core.umath is deprecated)
 from typing import Tuple
@@ -52,8 +54,8 @@ def get_viewing_angle(
 # 3D helpers
 def get_vector_3d(to_point, from_point):
     """
-    Calculate a 3D vector from from_point to to_point,
-    also works on numpy 2D arrays of points
+    Calculate a 3D vector from from_point to to_point, also works on numpy 2D
+    arrays of points
 
     :param to_point: 3d tuple of the point the vector will point to
     :param from_point: 3d tuple of the point the vector will point from
@@ -69,8 +71,8 @@ def get_vector_3d(to_point, from_point):
 
 def cartesian2cylindrical(vector, source_width, source_height, r_is_1=True):
     """
-    Calculates the location on a equirectangular plane of a vector,
-    Will work with numpy's 2D arrays of points
+    Calculates the location on a equirectangular plane of a vector, Will work
+    with numpy's 2D arrays of points
 
     :param vector: 3d tuple of the point the vector
     :param source_width: width and

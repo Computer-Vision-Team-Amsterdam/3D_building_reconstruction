@@ -27,6 +27,10 @@ rd_to_wgs84 = Transformer.from_crs(
 
 
 def get_request(url: str, load_json: bool = True) -> Any:
+    """
+    Helper method for GET requests, with automatic retries when a timeout
+    occurs.
+    """
     attempt = 1
     while attempt <= RETRY_ATTEMPTS:
         try:
@@ -51,7 +55,9 @@ def get_buildings_in_area(
     target_area: shapely.Geometry, source: str = "bag"
 ) -> gpd.GeoDataFrame:
     """
-    Query the BAG api for all buildings that intersect with the given target shape. Note: target shape is expected to be in Amersfoort / RD New format.
+    Query the BAG or BGT api for all buildings that intersect with the given
+    target shape, and queries the 3DBAG api for building heights. Note: target
+    shape is expected to be in Amersfoort / RD New format.
     """
     if source.strip().lower() == "bag":
         building_gdf = get_bag_buildings_in_area(target_area=target_area)
@@ -70,6 +76,7 @@ def get_buildings_in_area(
 
 
 def get_bag_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame:
+    """Get building geometries in target area from BAG api."""
     date_str = datetime.today().strftime("%Y-%m-%d")  # TODO base this on MISSION_YEAR?
     target_area_wgs84 = shapely.transform(target_area, rd_to_wgs84, interleaved=False)
     url = f"https://api.data.amsterdam.nl/v1/bag/v1/panden?geometrie%5Bintersects%5D={target_area_wgs84.wkt}&geldigOp={date_str}"
@@ -90,6 +97,7 @@ def get_bag_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame
 
 
 def get_bgt_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame:
+    """Get building geometries in target area from BGT api."""
     date_str = datetime.today().strftime("%Y-%m-%d")  # TODO base this on MISSION_YEAR?
     target_area_wgs84 = shapely.transform(target_area, rd_to_wgs84, interleaved=False)
     url = f"https://api.data.amsterdam.nl/v1/bgt/v1/panden?geometrie%5Bintersects%5D={target_area_wgs84.wkt}&geldigOp={date_str}"
@@ -110,6 +118,7 @@ def get_bgt_buildings_in_area(target_area: shapely.Geometry) -> gpd.GeoDataFrame
 
 
 def get_3dbag_buildings_in_area(target_area: shapely.Geometry) -> pd.DataFrame:
+    """Get 3D building information in target area from 3DBAG api."""
     minx, miny, maxx, maxy = target_area.bounds
     url = f"https://api.3dbag.nl/collections/pand/items?bbox={minx},{miny},{maxx},{maxy}&limit=100"
 
@@ -132,7 +141,7 @@ def get_panos_in_area(
     target_area: shapely.Geometry, mission_year: int, image_quality: str = "medium"
 ) -> gpd.GeoDataFrame:
     """
-    Get panoramic image id's for a user defined bounding box region
+    Get panorama image metadata in the specified target area.
     """
     ALLOWED_IMG_QUALITY = ("small", "medium", "full")
     if image_quality not in ALLOWED_IMG_QUALITY:
@@ -165,7 +174,7 @@ def get_panos_in_area(
 
 
 def download_pano_image(pano_url: str) -> ImageFile.ImageFile:
-    """Download a panoramic image from the API"""
+    """Download a panorama image from the API."""
     response_content = get_request(pano_url, load_json=False)
     return Image.open(BytesIO(response_content))
 
