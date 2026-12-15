@@ -29,7 +29,6 @@ class FacadeExtractor:
         max_facade_length: float = 20.0,
         max_facade_height: float = 50,
         max_viewing_angle: float = 0.2,
-        building_search_radius: float = 10.0,
         building_simplifaction_tolerance: float = 0.1,
         building_source: str = "bag",
     ):
@@ -48,7 +47,6 @@ class FacadeExtractor:
         self.max_facade_length = max_facade_length
         self.max_facade_height = max_facade_height
         self.max_viewing_angle = max_viewing_angle
-        self.building_search_radius = building_search_radius
         self.building_simplifaction_tolerance = building_simplifaction_tolerance
         self.building_source = building_source
         self.state = 0
@@ -110,7 +108,7 @@ class FacadeExtractor:
         print(f"{building_count} buildings found ({len(self.buildings_gdf)} parts)")
 
         print("Gathering panorama metadata in target area...")
-        pano_target_area = self.target_area.buffer(self.building_search_radius)
+        pano_target_area = self.target_area.buffer(self.max_building_distance + 0.1)
         self.panos_gdf = api_request.get_panos_in_area(
             target_area=pano_target_area,
             mission_year=self.panorama_year,
@@ -125,7 +123,8 @@ class FacadeExtractor:
         Validate the GPS location of a panoramic image and the size of a building.
         """
         buildings_in_range = self.buildings_gdf[
-            self.buildings_gdf.distance(pano_location) <= self.building_search_radius
+            self.buildings_gdf.distance(pano_location)
+            <= self.max_building_distance + 0.1
         ].copy()
 
         admissible_buildings = buildings_in_range[

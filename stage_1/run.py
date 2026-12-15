@@ -19,7 +19,6 @@ from stage_1.facade_extraction import FacadeExtractor
 BBOX_REGION = [122300.00, 486475.48, 122400.00, 486628.78]
 MISSION_YEAR = 2025  # API tag
 IMAGE_QUALITY = "medium"  # Download quality for panorama images
-SEARCH_RADIUS = 10  # Building search radius from an initial panoramic image location
 
 # Texture options
 TEXTURE_RESOLUTION = 30
@@ -71,7 +70,6 @@ def main():
         max_facade_length=MAX_FACADE_LENGTH,
         max_facade_height=MAX_FACADE_HEIGHT,
         max_viewing_angle=MAX_VIEWING_ANGLE,
-        building_search_radius=SEARCH_RADIUS,
     )
 
     facade_df = facade_extractor.run()
