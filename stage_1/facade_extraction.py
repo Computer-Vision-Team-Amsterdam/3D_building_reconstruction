@@ -118,12 +118,12 @@ class FacadeExtractor:
 
         self.state = 1
 
-    def _get_admissible_buildings(self, observer: sg.Point) -> gpd.GeoDataFrame:
+    def _get_admissible_buildings(self, pano_location: sg.Point) -> gpd.GeoDataFrame:
         """
         Validate the GPS location of a panoramic image and the size of a building.
         """
         buildings_in_range = self.buildings_gdf[
-            self.buildings_gdf.distance(observer) <= self.building_search_radius
+            self.buildings_gdf.distance(pano_location) <= self.building_search_radius
         ].copy()
 
         admissible_buildings = buildings_in_range[
@@ -133,10 +133,10 @@ class FacadeExtractor:
 
         admissible_buildings = admissible_buildings[
             (
-                admissible_buildings.exterior.distance(observer)
+                admissible_buildings.exterior.distance(pano_location)
                 >= self.min_building_distance
             )
-            & ~admissible_buildings.intersects(observer)
+            & ~admissible_buildings.intersects(pano_location)
         ]
 
         admissible_buildings["geometry"] = admissible_buildings.simplify(
@@ -154,7 +154,7 @@ class FacadeExtractor:
         buildings: gpd.GeoDataFrame,
         visibility_polygon: sg.Polygon,
         pano_id: str,
-        observer: sg.Point,
+        pano_location: sg.Point,
         image_url: str,
         facade_data: List[Dict[str, Any]],
     ) -> None:
@@ -162,7 +162,7 @@ class FacadeExtractor:
         for building in buildings.itertuples():
             # Get all the points from this polygon that are in the visibility polygon
             visible_segments = visible_view.segments_in_visibility_polygon(
-                building.geometry, visibility_polygon, observer
+                building.geometry, visibility_polygon, pano_location
             )
 
             # If there are fewer than two visible points for a building we skip (no facade)
@@ -188,7 +188,7 @@ class FacadeExtractor:
                 # Distance observer to middlepoint
                 midpoint = array_math.get_midpoint(segment)
                 vector_distance = array_math.get_vector_length(
-                    array_math.get_vector(midpoint, (observer.x, observer.y))
+                    array_math.get_vector(midpoint, (pano_location.x, pano_location.y))
                 )
 
                 # Validation 2. Errors are found in the rectification process when the distance is above 9
@@ -198,7 +198,7 @@ class FacadeExtractor:
 
                 # Viewing angle to facade (90 degrees = 0.5pi means straight view)
                 viewing_angle = array_math.get_viewing_angle(
-                    segment, (observer.x, observer.y)
+                    segment, (pano_location.x, pano_location.y)
                 )
 
                 # Validation 3. If the viewing angle deviates too much (from 90 degrees) the rectification will fail
@@ -213,7 +213,11 @@ class FacadeExtractor:
                 new_data["visible_point_two"] = tuple(segment[1])
                 new_data["pano_id"] = pano_id
                 new_data["pano_image_url"] = image_url
-                new_data["observer"] = (observer.x, observer.y)
+                new_data["observer"] = (
+                    pano_location.x,
+                    pano_location.y,
+                    self.camera_height,
+                )
                 new_data["distance"] = vector_distance
                 new_data["viewing_angle"] = viewing_angle
                 new_data["texture_height_irl"] = texture_height_irl
@@ -237,9 +241,11 @@ class FacadeExtractor:
         for pano in self.panos_gdf.itertuples():
             pano_id = pano.pano_id
             image_url = pano.image_url
-            observer = pano.geometry
+            pano_location = pano.geometry
 
-            admissible_buildings = self._get_admissible_buildings(observer=observer)
+            admissible_buildings = self._get_admissible_buildings(
+                pano_location=pano_location
+            )
 
             if len(admissible_buildings) == 0:
                 # print(
@@ -249,7 +255,7 @@ class FacadeExtractor:
 
             # Get the Visibility Polygon for observer
             visibility_polygon = visible_view.get_visibility_polygon(
-                observer=observer, polygons=admissible_buildings.geometry.to_list()
+                observer=pano_location, polygons=admissible_buildings.geometry.to_list()
             )
 
             # Get the visible facades
@@ -257,7 +263,7 @@ class FacadeExtractor:
                 buildings=admissible_buildings,
                 visibility_polygon=visibility_polygon,
                 pano_id=pano_id,
-                observer=observer,
+                pano_location=pano_location,
                 image_url=image_url,
                 facade_data=facade_data,
             )

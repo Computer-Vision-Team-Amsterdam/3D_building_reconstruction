@@ -69,7 +69,7 @@ def create_facade_plane(
     facade_height: float,
     texture_height: int,
     texture_resolution: int,
-    observer: Tuple[float, float, float],
+    observer: Tuple[float, ...],
     facade: Tuple[Tuple[float, float], Tuple[float, float]],
 ) -> Dict[str, Any]:
     # Create dict elements for later
@@ -112,7 +112,7 @@ def export_facade_to_texture(
     facade_height: float,
     camera_height: float,
     source_image: ImageFile.ImageFile,
-    pano_location: Tuple[float, float],
+    pano_location: Tuple[float, ...],
 ) -> Image.Image:
     observer = (pano_location[0], pano_location[1], camera_height)
 
