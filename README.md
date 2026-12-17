@@ -1,4 +1,4 @@
-# DEV version 2026-11-09
+# DEV version december 2026
 
 **NOTE on DEV branch**: this version of the code ONLY updates `stage_1`, the facade extraction part. We do not guarantee the correct working of `stage_2` and `stage_3`. In fact, we guarantee that `stage_2` does not work, since the model weights for Detectron are missing. However, see the notebook [semantic_segmentation.ipynb](./notebooks/semantic_segmentation.ipynb) for an idea how to process using a modern semantic segmentation model.
 
@@ -12,9 +12,13 @@ Running `stage_1`:
 ```
 python stage_1/run.py
 ```
-or use the notebook [process_target_areas.ipynb](./notebooks/process_target_areas.ipynb).
 
---- OLD README from here ---
+## Project "Gevelgroen"
+
+This updated version of the code was used for the "Gevelgroen" project (green facades). The notebook [gevelgroen.ipynb](./notebooks/gevelgroen.ipynb) is used to iterate over a set of test areas, extract the facades for each area, and run a standard YOLO segmentation model that detects "vegetation".
+
+---
+<span style="color:red">--- Original README below this point ---</span>
 
 # Extraction of façade details from street-view panoramic images and integration in a 3D city model
 

@@ -7,40 +7,46 @@ panoramic images, and GNSS/INS sensor values. The initial GNSS/INS sensor
 specifies the camera’s geospatial location and orientation information that
 correspond to each of the panoramic images.
 
-NOTE: Change the variables BBOX_REGION and MISSION_YEAR to your own settings!
+NOTE: Change the variables BBOX_REGION and PANORAMA_YEAR to your own settings!
 """
 
-import os
-import time
-
-import pandas as pd
+import shapely.geometry as sg
 
 # External Python files
 from stage_1.facade_extraction import FacadeExtractor
-from stage_1.src.api_request import get_pano_id
 
-# API options
-BBOX_REGION = [122300.00, 486628.78, 122400.00, 486475.48]
-MISSION_YEAR = 2025  # API tag
-SEARCH_RADIUS = 10  # Building search radius from an initial panoramic image location
+# Target area
+BBOX_REGION = [122300.00, 486475.48, 122400.00, 486628.78]
 
-# Texture options
-TEXTURE_RESOLUTION = 30
-CAMERA_HEIGHT = 2  # Height of the camera mounted on the car
+# Panorama image settings
+PANORAMA_YEAR = 2025  # Panorama data year
+PANORAMA_QUALITY = "medium"  # Panorama download size: "small", "medium", "full"
+CAMERA_HEIGHT = 2.15  # Height of the camera mounted on the car
 
-# Validation options before rectification (strict settings)
-MIN_DISTANCE = 1.7  # Min distance camera to building
-MAX_DISTANCE = 9
-MIN_BUILDING_AREA = 15
-MAX_BUILDING_AREA = 400
-MIN_FACADE_LENGTH = 1.0
+# Texture settings
+TEXTURE_RESOLUTION = 50  # Pixels per meter
+MIN_DISTANCE = 1.7  # Minimum allowed distance (in m) of camera to building
+MAX_DISTANCE = 10  # Maximum allowed distance (in m) of camera to building
+MIN_FACADE_LENGTH = 1.0  # Minimum length (in m) for a facade segment to be extracted
+MAX_FACADE_LENGTH = (
+    20.0  # Maximum length (in m) for a facade segment before splitting into parts
+)
+MAX_FACADE_HEIGHT = 25.0  # Height cut-off (in m)
+MAX_VIEWING_ANGLE = 0.2  # Max viewing angle (in rad), measured from panorama location to middle of facade segment
+
+# Building settings
+MIN_BUILDING_AREA = 15  # Minimum size of a building to be considered
+MAX_BUILDING_AREA = float("inf")  # Maximum size of a building to be considered
+
+# Source of building geometry, either "bag" or "bgt"
+BUILDING_SOURCE = "bgt"
 
 IMAGES_OUTPUT = "texture_output/"
 OUTPUT_NAME = "output_stage1"
 
 
 def save_results(df):
-    """Save results of extracted facade textures"""
+    """Save results of extracted facade textures for use in stage_2"""
     df_output = df[
         ["pand_id", "visible_point_one", "visible_point_two", "texture_filename"]
     ]
@@ -54,26 +60,13 @@ def main():
     panoramic image sequence.
     """
 
-    # Create a directory, first check if it already exists
-    if not os.path.exists(IMAGES_OUTPUT):
-        os.makedirs(IMAGES_OUTPUT)
-    else:
-        print("The 'texture_output' folder already exists.")
-
-    print("--- Start ---")
-
-    # Start timer
-    start_time = time.time()
-
-    # Get the panoramas (from API)
-    pano_ids = get_pano_id(MISSION_YEAR, BBOX_REGION)
-
-    print(f"Found {len(pano_ids)} panorama images")
-
-    print("Step 1: Identify visible building edges in range of a panoramic image")
+    target_area = sg.box(*BBOX_REGION)
 
     facade_extractor = FacadeExtractor(
+        target_area=target_area,
+        panorama_year=PANORAMA_YEAR,
         texture_output_folder=IMAGES_OUTPUT,
+        panorama_quality=PANORAMA_QUALITY,
         camera_height=CAMERA_HEIGHT,
         texture_resolution=TEXTURE_RESOLUTION,
         min_building_area=MIN_BUILDING_AREA,
@@ -81,35 +74,15 @@ def main():
         min_building_distance=MIN_DISTANCE,
         max_building_distance=MAX_DISTANCE,
         min_facade_length=MIN_FACADE_LENGTH,
-        building_search_radius=SEARCH_RADIUS,
+        max_facade_length=MAX_FACADE_LENGTH,
+        max_facade_height=MAX_FACADE_HEIGHT,
+        max_viewing_angle=MAX_VIEWING_ANGLE,
+        building_source=BUILDING_SOURCE,
     )
 
-    facade_data = list()
+    facade_df = facade_extractor.run()
 
-    facade_extractor.get_visible_building_edges(pano_ids, facade_data)
-
-    print("Step 2: Drop duplicate facade textures")
-
-    # Create pandas dataframe to easily manipulate the data
-    df = pd.DataFrame(facade_data)
-
-    # Drop duplicate facade rows, keep the ones with shortest distance.
-    df = (
-        df.sort_values("distance", ascending=True)
-        .drop_duplicates(subset=["visible_point_one", "visible_point_two"])
-        .sort_index()
-        .reset_index(drop=True)
-    )
-
-    print("Step 3: Extract facade textures from panoramic images")
-
-    # Group by image_url and later iterate over dataframe grouped by image_url
-    facade_extractor.extract_facade_texture(df)
-
-    print("Step 4: Save the results")
-    save_results(df)
-
-    print("--- %s seconds ---" % (time.time() - start_time))
+    save_results(facade_df)
 
 
 if __name__ == "__main__":
